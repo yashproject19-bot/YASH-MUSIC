@@ -1592,7 +1592,7 @@ async def health_command(client, message):
         return await _monitor_start(message)
     state = runtime.snapshot()
     text = ("<b>YASH MUSIC · STATUS</b>\n"
-            "Version: V1.0.0 · YASH PROJECT\n"
+            "Version: V1.0.1 · YASH PROJECT\n"
             f"Bot: {'ONLINE' if state['bot'] else 'STARTING'}\n"
             f"Playback: {'READY' if state['assistant'] else 'UNAVAILABLE'}\n"
             f"Uptime: {format_uptime(time.monotonic()-START_TIME)}")

@@ -1,7 +1,7 @@
 # YASH MUSIC · YASH PROJECT
 
 Original voice-chat music bot rebranded from the user's Ananya Music backup.
-V1.0.0 retains queue, audio/video playback, personal playlists, DJ permissions,
+V1.0.1 restores the original authorized catalogue and retains queue, audio/video playback, personal playlists, DJ permissions,
 group settings, owner monitor, and live progress. Text menus use native rich
 message blocks with colored in-body buttons; older clients fall back to inline
 buttons. No old personal owner links or old bot credentials are included.
@@ -30,12 +30,12 @@ category menus. Use /playlist, /addplaylist, /appendplaylist, /myplaylists,
 /delplaylist, /player, /queue, /shuffle, /loop, /pause, /resume, /skip, /stop.
 Admins can manage DJ mode and authorized DJs; owner can view live stats with /ping.
 
-The default online catalogue uses Wikimedia Commons recordings marked public
-domain or CC0 only, with source and license displayed. User-supplied media
-must be authorized. Existing owner-registered videos and authorized uploads
-are supported. The previous unverified commercial music source is not enabled;
-old catalogue track IDs cannot play on the new source and must be recreated.
-No automatic copying of old users or database records.
+The original owner-authorized audio API is the primary catalogue; the owner
+confirmed streaming permission for it. The application still supports eligible
+public-domain/CC0 Wikimedia audio as fallback and authorized local audio/video
+uploads. Audio lookup checks HTTPS media hosts and excludes explicit entries.
+Use only recordings authorized for the group's voice chat. Existing original
+catalogue IDs remain usable; existing database and bot credentials are preserved.
 
 ## Tests
 

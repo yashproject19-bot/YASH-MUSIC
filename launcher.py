@@ -21,7 +21,7 @@ def setup_server():
             if self.path not in ("/", "/health"):
                 self.send_error(404)
                 return
-            body = json.dumps({"service":"YASH MUSIC", "brand":"YASH PROJECT", "version":"1.0.0",
+            body = json.dumps({"service":"YASH MUSIC", "brand":"YASH PROJECT", "version":"1.0.1",
                                "status":"awaiting_configuration", "bot":False, "assistant":False}).encode()
             self.send_response(200)
             self.send_header("Content-Type","application/json")

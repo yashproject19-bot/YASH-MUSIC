@@ -23,7 +23,7 @@ web = FastAPI()
 @web.get("/")
 @web.get("/health")
 async def root():
-    return {"service": "YASH MUSIC", "version": "1.0.0", "status": "ready" if runtime.bot_ready and runtime.assistant_ready else "degraded", **runtime.snapshot()}
+    return {"service": "YASH MUSIC", "version": "1.0.1", "status": "ready" if runtime.bot_ready and runtime.assistant_ready else "degraded", **runtime.snapshot()}
 
 
 def run_web():
