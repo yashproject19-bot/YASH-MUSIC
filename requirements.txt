@@ -1,0 +1,8 @@
+kurigram
+tgcrypto==1.2.5
+py-tgcalls==0.9.7
+aiohttp
+motor
+fastapi
+uvicorn
+Pillow
