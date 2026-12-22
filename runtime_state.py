@@ -1,4 +1,7 @@
+import time
 """Process-local readiness and safe error labels. No secrets in health responses."""
+last_probe_at = time.monotonic()
+last_probe_ok = True
 bot_ready = False
 assistant_ready = False
 assistant_error = "not_started"

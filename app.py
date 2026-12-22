@@ -1,5 +1,8 @@
 import asyncio
 import threading
+import time
+from fastapi.responses import JSONResponse
+from connection_watchdog import ConnectionWatchdog
 
 import uvicorn
 from fastapi import FastAPI
@@ -23,7 +26,12 @@ web = FastAPI()
 @web.get("/")
 @web.get("/health")
 async def root():
-    return {"service": "YASH MUSIC", "version": "1.0.1", "status": "ready" if runtime.bot_ready and runtime.assistant_ready else "degraded", **runtime.snapshot()}
+    connected = bool(bot.is_connected) and (not runtime.assistant_ready or bool(assistant.is_connected))
+    fresh = time.monotonic() - runtime.last_probe_at < 240
+    healthy = runtime.bot_ready and connected and fresh and runtime.last_probe_ok
+    return JSONResponse({"service": "YASH MUSIC", "version": "1.0.2",
+                         "status": "ready" if healthy and runtime.assistant_ready else "degraded",
+                         **runtime.snapshot()}, status_code=200 if healthy else 503)
 
 
 def run_web():
@@ -128,7 +136,19 @@ async def main():
                     ("ready." if runtime.assistant_ready else "unavailable: " + runtime.assistant_error))
             except Exception:
                 LOGGER.warning("Could not send startup notification")
-        await idle()
+        clients = [bot] + ([assistant] if runtime.assistant_ready else [])
+        watchdog = ConnectionWatchdog(clients)
+        runtime.last_probe_at = time.monotonic()
+        runtime.last_probe_ok = True
+        tasks = [asyncio.create_task(idle()), asyncio.create_task(watchdog.run(runtime))]
+        try:
+            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
     finally:
         runtime.bot_ready = False
         runtime.assistant_ready = False

@@ -1,7 +1,10 @@
 """Serve a non-sensitive setup health page if configuration is incomplete."""
 import os
 import re
-import runpy
+import signal
+import subprocess
+import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 
@@ -21,7 +24,7 @@ def setup_server():
             if self.path not in ("/", "/health"):
                 self.send_error(404)
                 return
-            body = json.dumps({"service":"YASH MUSIC", "brand":"YASH PROJECT", "version":"1.0.1",
+            body = json.dumps({"service":"YASH MUSIC", "brand":"YASH PROJECT", "version":"1.0.2",
                                "status":"awaiting_configuration", "bot":False, "assistant":False}).encode()
             self.send_response(200)
             self.send_header("Content-Type","application/json")
@@ -37,4 +40,27 @@ if __name__ == "__main__":
     if missing_config(os.environ):
         setup_server()
     else:
-        runpy.run_module("app", run_name="__main__")
+        # One Telegram process at a time; recover crashes with capped backoff.
+        def shutdown(signum, frame):
+            raise KeyboardInterrupt
+        signal.signal(signal.SIGTERM, shutdown)
+        failures = 0
+        while True:
+            started = time.monotonic()
+            child = subprocess.Popen([sys.executable, "-u", "app.py"])
+            try:
+                code = child.wait()
+            except KeyboardInterrupt:
+                child.terminate()
+                try:
+                    child.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
+                break
+            if code == 0:
+                break
+            failures = 1 if time.monotonic() - started >= 300 else failures + 1
+            delay = min(300, 5 * 2 ** min(failures - 1, 6))
+            print("YASH MUSIC: process exited; retrying in %ss." % delay, flush=True)
+            time.sleep(delay)
