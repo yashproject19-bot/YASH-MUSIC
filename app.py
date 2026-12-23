@@ -2,7 +2,7 @@ import asyncio
 import threading
 import time
 from fastapi.responses import JSONResponse
-from connection_watchdog import ConnectionWatchdog
+from connection_watchdog import ConnectionWatchdog, health_state
 
 import uvicorn
 from fastapi import FastAPI
@@ -26,12 +26,11 @@ web = FastAPI()
 @web.get("/")
 @web.get("/health")
 async def root():
-    connected = bool(bot.is_connected) and (not runtime.assistant_ready or bool(assistant.is_connected))
-    fresh = time.monotonic() - runtime.last_probe_at < 240
-    healthy = runtime.bot_ready and connected and fresh and runtime.last_probe_ok
-    return JSONResponse({"service": "YASH MUSIC", "version": "1.0.2",
-                         "status": "ready" if healthy and runtime.assistant_ready else "degraded",
-                         **runtime.snapshot()}, status_code=200 if healthy else 503)
+    live, ready = health_state(runtime, bool(bot.is_connected), bool(assistant.is_connected))
+    return JSONResponse({"service": "YASH MUSIC", "version": "1.0.3",
+                         "status": "ready" if ready else "degraded",
+                         "transport_retrying": getattr(runtime, "probe_degraded", False),
+                         **runtime.snapshot()}, status_code=200 if live else 503)
 
 
 def run_web():
@@ -155,7 +154,7 @@ async def main():
         for client in (assistant, bot):
             try:
                 if client.is_connected:
-                    await client.stop()
+                    await asyncio.wait_for(client.stop(), timeout=10)
             except Exception:
                 pass
 
