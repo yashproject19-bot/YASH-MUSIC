@@ -28,6 +28,7 @@ import config
 import db
 import music_queue as q
 import progress
+from call_lifecycle import detach_local_call, install_terminal_status_cleanup
 import botstate
 import runtime_state as runtime
 from clients import bot, assistant, call_py, LOGGER, START_TIME
@@ -74,8 +75,40 @@ def _serialized(fn):
 
 def _stream(track):
     if track.get("mode") == "video":
-        return AudioVideoPiped(track["stream_url"])
-    return AudioPiped(track["stream_url"])
+        return AudioVideoPiped(track["stream_url"], additional_ffmpeg_parameters="-threads 1 -filter_threads 1")
+    return AudioPiped(track["stream_url"], additional_ffmpeg_parameters="-threads 1 -filter_threads 1")
+
+
+
+async def _finish_closed_chat(chat_id):
+    async with _chat_locks.setdefault(chat_id, asyncio.Lock()):
+        had_track = q.is_playing(chat_id)
+        q.clear(chat_id)
+        progress.clear(chat_id)
+        _active_cards.pop(chat_id, None)
+        sleeper = _sleep_tasks.pop(chat_id, None)
+        if sleeper and sleeper is not asyncio.current_task():
+            sleeper.cancel()
+        try:
+            await detach_local_call(call_py, chat_id)
+        except Exception:
+            LOGGER.warning("Closed voice chat local cleanup failed for %s", chat_id)
+        if had_track:
+            LOGGER.info("Cleared playback for ended or detached voice chat %s", chat_id)
+
+@call_py.on_closed_voice_chat()
+async def closed_voice_chat(client, chat_id):
+    await _finish_closed_chat(chat_id)
+
+@call_py.on_kicked()
+async def kicked_from_chat(client, chat_id):
+    await _finish_closed_chat(chat_id)
+
+@call_py.on_left()
+async def left_chat(client, chat_id):
+    await _finish_closed_chat(chat_id)
+
+install_terminal_status_cleanup(call_py, _finish_closed_chat)
 
 
 def _queue_text(chat_id):

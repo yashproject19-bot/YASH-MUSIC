@@ -27,7 +27,7 @@ web = FastAPI()
 @web.get("/health")
 async def root():
     live, ready = health_state(runtime, bool(bot.is_connected), bool(assistant.is_connected))
-    return JSONResponse({"service": "YASH MUSIC", "version": "1.0.3",
+    return JSONResponse({"service": "YASH MUSIC", "version": "1.0.4",
                          "status": "ready" if ready else "degraded",
                          "transport_retrying": getattr(runtime, "probe_degraded", False),
                          **runtime.snapshot()}, status_code=200 if live else 503)
