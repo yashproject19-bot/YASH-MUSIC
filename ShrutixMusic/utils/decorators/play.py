@@ -116,6 +116,10 @@ def PlayWrapper(command):
             if message.reply_to_message
             else None
         )
+        if message.command[0] in ("playfile", "vplayfile") and not (audio_telegram or video_telegram):
+            return await message.reply_text(
+                "Reply to an uploaded audio, voice message or video with /playfile or /vplayfile."
+            )
         url = await YouTube.url(message)
         if (
             url
@@ -187,7 +191,7 @@ def PlayWrapper(command):
                 video = True
             else:
                 video = True if message.command[0][1] == "v" else None
-        if message.command[0][-1] == "e":
+        if message.command[0].endswith("force"):
             if not await is_active_chat(chat_id):
                 return await message.reply_text(_["play_16"])
             fplay = True

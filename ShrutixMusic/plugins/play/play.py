@@ -33,6 +33,8 @@ from config import BANNED_USERS, lyrical
         [
             "play",
             "vplay",
+            "playfile",
+            "vplayfile",
             "cplay",
             "cvplay",
             "playforce",

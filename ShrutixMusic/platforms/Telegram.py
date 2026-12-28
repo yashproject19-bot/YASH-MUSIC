@@ -3,6 +3,7 @@ import logging
 import os
 import time
 from typing import Union
+from uuid import uuid4
 
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Voice
 
@@ -109,8 +110,13 @@ class TeleAPI:
         higher = [5, 10, 20, 40, 66, 80, 99]
         checker = [5, 10, 20, 40, 66, 80, 99]
         speed_counter = {}
-        if os.path.exists(fname):
-            return True
+        expected = _expected_size(message.reply_to_message)
+        if os.path.isfile(fname):
+            cached_size = os.path.getsize(fname)
+            if cached_size > 0 and (not expected or cached_size == expected):
+                return True
+            discard_file(fname)
+        temp_name = f"{fname}.{uuid4().hex[:8]}.part"
 
         async def down_load():
             async def progress(current, total):
@@ -118,7 +124,7 @@ class TeleAPI:
                     return
                 current_time = time.time()
                 start_time = speed_counter.get(message.id)
-                check_time = current_time - start_time
+                check_time = max(current_time - start_time, 0.001)
                 upl = InlineKeyboardMarkup(
                     [
                         [
@@ -129,7 +135,7 @@ class TeleAPI:
                         ]
                     ]
                 )
-                percentage = current * 100 / total
+                percentage = current * 100 / max(total, 1)
                 percentage = str(round(percentage, 2))
                 speed = current / check_time
                 eta = int((total - current) / speed)
@@ -152,7 +158,7 @@ class TeleAPI:
                                         nand.mention,
                                         total_size,
                                         completed_size,
-                                        percentage[:5],
+                                        str(percentage),
                                         speed,
                                         eta,
                                     ),
@@ -177,20 +183,28 @@ class TeleAPI:
             try:
                 await nand.download_media(
                     message.reply_to_message,
-                    file_name=fname,
+                    file_name=temp_name,
                     progress=progress,
                 )
+                size = os.path.getsize(temp_name) if os.path.isfile(temp_name) else 0
+                if size <= 0 or (expected and size != expected):
+                    raise OSError("Telegram returned an empty or incomplete file")
+                os.replace(temp_name, fname)
                 try:
                     elapsed = get_readable_time(
                         int(int(time.time()) - int(speed_counter[message.id]))
                     )
                 except:
                     elapsed = "0 sᴇᴄᴏɴᴅs"
-                await mystic.edit_text(_["tg_2"].format(elapsed))
+                try:
+                    await mystic.edit_text(_["tg_2"].format(elapsed))
+                except Exception:
+                    pass
                 return True
+            except asyncio.CancelledError:
+                raise
             except Exception as exc:
                 LOGGER.exception("Telegram media download failed")
-                discard_file(fname)
                 if is_enospc(exc):
                     await loop.run_in_executor(None, reclaim)
                 try:
@@ -198,6 +212,11 @@ class TeleAPI:
                 except Exception:
                     await nand.send_message(message.chat.id, _["tg_3"])
                 return False
+            finally:
+                try:
+                    os.remove(temp_name)
+                except OSError:
+                    pass
 
         task = asyncio.create_task(down_load())
         config.lyrical[mystic.id] = task
