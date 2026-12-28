@@ -1,9 +1,4 @@
-.env
-*.session*
+.venv/
 __pycache__/
 *.pyc
-downloads/
-cache/
-.venv/
-log.txt
-*.log
+.env

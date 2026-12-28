@@ -1,69 +1,27 @@
-# YASH MUSIC · Yash Project
+# YASH VIDEO API
 
-Personal deployment based on [ShrutixMusic by NoxxOP](https://github.com/NoxxOP/ShrutixMusic). Original credits and license are retained below and in LICENSE.
+Standalone non-music YouTube video downloader for Yash Project. Downloads directly with yt-dlp and FFmpeg; it does not call the earlier third-party MP3/MP4 APIs.
 
-Search uses `YASH_SEARCH_URL` (Cyberx); audio/video resolution uses `YASH_DOWNLOAD_URL` (Detor) with `ytmp3`/`ytmp4`. Set `YASH_DOWNLOAD_KEY` in Render Environment. Existing Telegram and MongoDB secrets remain environment variables. `LOGGER_ID` is optional; `LOG_GROUP_ID` is accepted as an alias.
+## Use
 
-Python 3.11, FFmpeg and Docker are configured. `/health` returns 503 during startup and 200 after bot, assistant and call clients initialize. This does not certify that an upstream download will succeed.
+`POST /v1/downloads` with JSON `{"url":"https://www.youtube.com/watch?v=VIDEO_ID"}` returns HTTP 202 with a job ID and `status_url`. Poll that URL. Only a `ready` job has a `download_url`; fetching it returns the validated MP4 file. A failed job reports an error code rather than a false download link.
 
-Validation: 18 tests cover canonical short-link/Shorts/ID lookup, eleven-letter name handling, real bot track/details/inline consumers, short result navigation, name-to-URL routing for MP3/MP4, transient upstream retries, local FFmpeg audio fallback, and size/error handling. The reported short link and its title both resolve to the correct video metadata. Live Detor testing with a non-musical speech clip returned an MP4 download manifest once, then HTTP 502 extraction errors for both formats; live media transfer and VC playback are not certified. The bot retries transient 5xx responses once and tries MP4-to-MP3 conversion when MP3 extraction fails. Authentication, quota, size and disk failures do not trigger the audio fallback. Both endpoints can still fail when the upstream provider cannot extract a video.
+`GET /download?url=ENCODED_YOUTUBE_URL` is a convenience route: it waits up to 20 seconds, then redirects to a completed file or returns the job status for polling. `GET /health` tests the HTTP server and job worker, not YouTube download availability.
 
-Uploaded-file playback: reply to a Telegram audio/voice message with `/playfile`, or to a video with `/vplayfile`. The original `/play` and `/vplay` reply flows remain supported. Files are saved to a temporary path, checked for completeness, then published before media validation and the VC transport call. Failed, truncated and cancelled transfers do not start playback. An integration test exercises the real download/playback pipeline using silent media with the Telegram network transfer and final VC transport mocked; it does not certify a live group call.
+Non-music videos only. Live streams and videos over one hour are rejected. Maximum output is 128 MiB, one active download, and eight retained/queued jobs. Files expire after 15 minutes of inactivity and are lost on a free-service restart or sleep. This is a bounded hobby deployment, not an unlimited storage service.
 
-Autoplay uses search suggestions instead of the original provider's proprietary recommendation API. Playlists retain the original playlist metadata library. Existing bot data remains intact; this implementation uses a separate `YashMusicShruti` MongoDB database by default (`YASH_MONGO_DB_NAME` overrides it).
+The downloader uses no account cookies, private credentials or third-party proxy. YouTube can reject cloud servers. `upstream_verification_required` or `upstream_failed` means no playable file was produced; a healthy `/health` response is not proof of a successful YouTube download.
 
-Run `python -m unittest discover -s tests -v` then `python -m ShrutixMusic`. Configure the variables shown in `.env.example` before starting.
+## Run
 
----
+Python 3.11, Node.js 24, FFmpeg and FFprobe are installed by the Dockerfile. Dependencies include the published yt-dlp JavaScript support package.
 
-# ShrutixMusic
-
-Telegram voice chat music and video bot built with Kurigram (Pyrogram) and PyTgCalls.
-
-## Files
-
-| File | Description |
-| --- | --- |
-| `config.py` | Loads environment variables and defines bot defaults, limits, and image URLs. |
-| `.env` | Sample environment variable template for local or VPS runs. |
-| `app.json` | Heroku deployment manifest and environment schema. |
-| `Dockerfile` | Container image build definition. |
-| `dockerignore` | Files excluded from Docker build context. |
-| `gitignore` | Files ignored by Git. |
-| `heroku.yml` | Heroku container stack configuration. |
-| `Procfile` | Process command for PaaS deployments. |
-| `.python-version` | Pinned Python runtime version. |
-| `requirements.txt` | Python dependencies. |
-| `setup` | Interactive bash installer for system packages and Python requirements. |
-| `start` | Startup command that launches `python3 -m ShrutixMusic`. |
-| `login_once.py` | One-time helper script to generate the bot session file (`ShrutixMusic.session`). |
-| `LICENSE` | Repository license. |
-
-## Directories
-
-| Directory | Purpose |
-| --- | --- |
-| `.GitHub/` | Extended documentation and license copy. |
-| `ShrutixMusic/` | Main bot package (core clients, platform resolvers, plugins, utilities, assets). |
-| `strings/` | Multi-language YAML strings and help text definitions. |
-
-## Default Thumbnail Configuration
-
-Thumbnails in group now-playing messages are disabled by default. Group admins can toggle them per chat with `/thumb on`, `/thumb off`, or `/settings`.
-
-To change the global default for chats that have not set a preference:
-
-- Set `DEFAULT_THUMBNAIL=True` (or `False`) in your `.env` / environment variables, or
-- Edit `DEFAULT_THUMBNAIL` in `config.py`.
-
-## Quick Start
-
-```bash
+```sh
 pip install -r requirements.txt
-bash start
+python -m unittest discover -s tests -v
+python app.py
 ```
 
-## Credits
+The API listens on `PORT` (default 10000). `DOWNLOAD_DIR` optionally selects temporary storage. `API_SYSTEM_CERTS=1` selects the system certificate trust store for an environment with a configured trusted certificate authority; certificate verification stays enabled.
 
-Developed by [NoxxOP](https://github.com/NoxxOP) (Nand Yaduwanshi)
-Powered by [@ShrutiBots](https://t.me/ShrutiBots)
+Automated tests use silent video fixtures and a fake YouTube transfer, then exercise real FFprobe validation and HTTP file/range delivery. A separate deployed speech-video download is required to establish live YouTube availability.
