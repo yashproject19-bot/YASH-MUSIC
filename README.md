@@ -2,6 +2,10 @@
 
 Standalone non-music YouTube video downloader for Yash Project. Downloads directly with yt-dlp and FFmpeg; it does not call the earlier third-party MP3/MP4 APIs.
 
+## Live verification result
+
+On 2026-12-28, the deployed Render service accepted a download job for the non-musical speech clip `jNQXAC9IVRw` and failed with `upstream_verification_required`. No media file was produced. The API service and its 12 automated tests run, but live YouTube downloading is **not verified working** on this host.
+
 ## Use
 
 `POST /v1/downloads` with JSON `{"url":"https://www.youtube.com/watch?v=VIDEO_ID"}` returns HTTP 202 with a job ID and `status_url`. Poll that URL. Only a `ready` job has a `download_url`; fetching it returns the validated MP4 file. A failed job reports an error code rather than a false download link.
