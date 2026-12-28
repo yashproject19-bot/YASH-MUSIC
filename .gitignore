@@ -1,9 +1,9 @@
 .env
-.env.*
-!sample.env
-*.session
-*.session-journal
+*.session*
 __pycache__/
 *.pyc
+downloads/
+cache/
 .venv/
+log.txt
 *.log

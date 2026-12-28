@@ -1,43 +1,67 @@
-# YASH MUSIC · YASH PROJECT
+# YASH MUSIC · Yash Project
 
-Original voice-chat music bot rebranded from the user's Ananya Music backup.
-V1.0.1 restores the original authorized catalogue and retains queue, audio/video playback, personal playlists, DJ permissions,
-group settings, owner monitor, and live progress. Text menus use native rich
-message blocks with colored in-body buttons; older clients fall back to inline
-buttons. No old personal owner links or old bot credentials are included.
+Personal deployment based on [ShrutixMusic by NoxxOP](https://github.com/NoxxOP/ShrutixMusic). Original credits and license are retained below and in LICENSE.
 
-## Render free web service (Docker)
+Search uses `YASH_SEARCH_URL` (Cyberx); audio/video resolution uses `YASH_DOWNLOAD_URL` (Detor) with `ytmp3`/`ytmp4`. Set `YASH_DOWNLOAD_KEY` in Render Environment. Existing Telegram and MongoDB secrets remain environment variables. `LOGGER_ID` is optional; `LOG_GROUP_ID` is accepted as an alias.
 
-- Dockerfile installs FFmpeg and the existing Telegram voice-call dependencies.
-- Start command: `python3 launcher.py`, port supplied by Render, health `/health`.
-- Unconfigured service exposes only a safe setup status. After configuring
-  credentials in Render Environment, redeploy. Never commit actual values.
-- Free web service may suspend when inactive; no always-on guarantee.
-- Use a dedicated authorized assistant session; never run one session on multiple servers.
+Python 3.11, FFmpeg and Docker are configured. `/health` returns 503 during startup and 200 after bot, assistant and call clients initialize. This does not certify that an upstream download will succeed.
 
-Required variables (see `sample.env`): BOT_TOKEN (new BotFather token), API_ID,
-API_HASH, STRING_SESSION (assistant account session), MONGO_DB_URI (dedicated
-least-privilege database account), OWNER_ID (numeric owner ID).
-ASSISTANT_USERNAME is recommended. MONGO_DB_NAME defaults to YashMusicDB.
-SUPPORT_URL defaults to @YashProjectSupportBot. Optional CHANNEL_URL and LOG_GROUP_ID.
+Validation: provider transport tests use local fixture bytes; no external music is downloaded by tests. Live search metadata was verified. Successful upstream MP3/MP4 resolution and Telegram VC playback still require runtime verification with authorized material.
 
-## Usage
+Autoplay uses search suggestions instead of the original provider's proprietary recommendation API. Playlists retain the original playlist metadata library. Existing bot data remains intact; this implementation uses a separate `YashMusicShruti` MongoDB database by default (`YASH_MONGO_DB_NAME` overrides it).
 
-Add the bot and assistant account to a group you manage, start a voice chat,
-then use /play, /search, /playfile (reply to authorized audio, admin), /vplay
-(reply to authorized video, admin) or /vsearch. /start and /help contain rich
-category menus. Use /playlist, /addplaylist, /appendplaylist, /myplaylists,
-/delplaylist, /player, /queue, /shuffle, /loop, /pause, /resume, /skip, /stop.
-Admins can manage DJ mode and authorized DJs; owner can view live stats with /ping.
+Run `python -m unittest discover -s tests -v` then `python -m ShrutixMusic`. Configure the variables shown in `.env.example` before starting.
 
-The original owner-authorized audio API is the primary catalogue; the owner
-confirmed streaming permission for it. The application still supports eligible
-public-domain/CC0 Wikimedia audio as fallback and authorized local audio/video
-uploads. Audio lookup checks HTTPS media hosts and excludes explicit entries.
-Use only recordings authorized for the group's voice chat. Existing original
-catalogue IDs remain usable; existing database and bot credentials are preserved.
+---
 
-## Tests
+# ShrutixMusic
 
-`python -m compileall -q . && python -m unittest discover -s tests -v`
-Docker builds run the suite. Offline tests cannot demonstrate live VC playback.
+Telegram voice chat music and video bot built with Kurigram (Pyrogram) and PyTgCalls.
+
+## Files
+
+| File | Description |
+| --- | --- |
+| `config.py` | Loads environment variables and defines bot defaults, limits, and image URLs. |
+| `.env` | Sample environment variable template for local or VPS runs. |
+| `app.json` | Heroku deployment manifest and environment schema. |
+| `Dockerfile` | Container image build definition. |
+| `dockerignore` | Files excluded from Docker build context. |
+| `gitignore` | Files ignored by Git. |
+| `heroku.yml` | Heroku container stack configuration. |
+| `Procfile` | Process command for PaaS deployments. |
+| `.python-version` | Pinned Python runtime version. |
+| `requirements.txt` | Python dependencies. |
+| `setup` | Interactive bash installer for system packages and Python requirements. |
+| `start` | Startup command that launches `python3 -m ShrutixMusic`. |
+| `login_once.py` | One-time helper script to generate the bot session file (`ShrutixMusic.session`). |
+| `LICENSE` | Repository license. |
+
+## Directories
+
+| Directory | Purpose |
+| --- | --- |
+| `.GitHub/` | Extended documentation and license copy. |
+| `ShrutixMusic/` | Main bot package (core clients, platform resolvers, plugins, utilities, assets). |
+| `strings/` | Multi-language YAML strings and help text definitions. |
+
+## Default Thumbnail Configuration
+
+Thumbnails in group now-playing messages are disabled by default. Group admins can toggle them per chat with `/thumb on`, `/thumb off`, or `/settings`.
+
+To change the global default for chats that have not set a preference:
+
+- Set `DEFAULT_THUMBNAIL=True` (or `False`) in your `.env` / environment variables, or
+- Edit `DEFAULT_THUMBNAIL` in `config.py`.
+
+## Quick Start
+
+```bash
+pip install -r requirements.txt
+bash start
+```
+
+## Credits
+
+Developed by [NoxxOP](https://github.com/NoxxOP) (Nand Yaduwanshi)
+Powered by [@ShrutiBots](https://t.me/ShrutiBots)
