@@ -75,10 +75,15 @@ def normalize_search(payload, limit=20):
     return out
 
 
-async def search(query, limit=20, timeout=20):
+async def search(query, limit=20, timeout=20, *, videoid=False):
     # Cyberx's URL lookup accepts canonical watch URLs. Short links, Shorts URLs
     # and bare IDs otherwise use its text-search branch and can return no match.
-    wanted = extract_id(query)
+    # An eleven-letter title is still a name. Internal callers identify a bare
+    # video ID explicitly instead of treating every such word as an ID.
+    query = str(query).strip()
+    wanted = extract_id(query) if videoid or urlsplit(query).hostname else None
+    if videoid and not wanted:
+        raise ProviderError("Invalid video ID")
     lookup = f"https://www.youtube.com/watch?v={wanted}" if wanted else str(query).strip()
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=timeout), trust_env=True) as session:

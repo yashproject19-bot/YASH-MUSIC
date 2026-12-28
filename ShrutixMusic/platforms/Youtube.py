@@ -157,7 +157,7 @@ async def download_video(link: str, allow_live: bool = False) -> str:
 async def get_autoplay(video_id, timeout=20, retries=3, seed_id=None):
     # Search-based suggestions replace the previous provider's /autoplay endpoint.
     try:
-        source = await search(video_id, limit=1, timeout=timeout)
+        source = await search(video_id, limit=1, timeout=timeout, videoid=True)
         if not source:
             return []
         results = await search(source[0]["title"], limit=12, timeout=timeout)
@@ -337,6 +337,7 @@ class YouTubeAPI:
             link = link.split("&")[0]
         a = VideosSearch(link, limit=10)
         result = (await a.next()).get("result")
+        query_type = int(query_type) % len(result)
         title = result[query_type]["title"]
         duration_min = result[query_type]["duration"]
         vidid = result[query_type]["id"]

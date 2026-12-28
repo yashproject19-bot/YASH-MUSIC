@@ -64,7 +64,7 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                 return web.json_response({"ok": False}, status=503)
             self.search_query = request.query.get("q")
             # Reproduce Cyberx: noncanonical URLs and bare IDs are not URL lookups.
-            good = self.search_query in ("Fixture name", "https://www.youtube.com/watch?v=abcdefghijk")
+            good = self.search_query in ("Fixture name", "photography", "https://www.youtube.com/watch?v=abcdefghijk")
             items = [{"type": "video", "videoId": "abcdefghijk", "title": "Fixture name",
                       "lengthText": "0:19", "channel": "Fixture channel", "channelId": "UCfixture"}] if good else []
             return web.json_response({"ok": True, "items": items})
@@ -116,9 +116,14 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                       "https://youtube.com/shorts/abcdefghijk?si=x", "https://youtube.com/live/abcdefghijk",
                       "https://m.youtube.com/watch?v=abcdefghijk&t=12"):
             with self.subTest(query=query):
-                items = await provider.search(query, limit=1)
+                items = await provider.search(query, limit=1, videoid=(query == "abcdefghijk"))
                 self.assertEqual(items[0]["id"], "abcdefghijk")
                 self.assertEqual(self.search_query, "https://www.youtube.com/watch?v=abcdefghijk")
+
+    async def test_eleven_letter_title_is_searched_by_name(self):
+        items = await provider.search("photography", limit=1)
+        self.assertEqual(self.search_query, "photography")
+        self.assertEqual(items[0]["id"], "abcdefghijk")
 
     async def test_name_search_then_both_download_actions(self):
         self.mode = "direct"
