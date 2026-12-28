@@ -1,5 +1,7 @@
 import random
 import string
+import html
+from yash_provider import ProviderError
 
 from pyrogram import filters
 from pyrogram.types import InlineKeyboardMarkup, InputMediaPhoto, Message
@@ -75,6 +77,12 @@ def _play_error(_, error):
         "Play command failed: %s: %s", error_type, error, exc_info=error
     )
     return _["general_2"].format(f"{error_type}: {error}")
+
+
+def _query_error(_, error):
+    if isinstance(error, ProviderError):
+        return _["play_3"] + f"\n\n<code>{html.escape(str(error))}</code>"
+    return _["play_3"]
 
 
 async def _fail(_, mystic, error):
@@ -225,7 +233,7 @@ async def _play_flow(
                     details, track_id = await (track_task or YouTube.track(url))
                 except Exception as e:
                     await report_play_error("Query processing failed (play_3)", mystic, e)
-                    return await mystic.edit_text(_["play_3"])
+                    return await mystic.edit_text(_query_error(_, e))
                 streamtype = "youtube"
                 img = details["thumb"]
                 cap = _["play_10"].format(
@@ -382,7 +390,7 @@ async def _play_flow(
             details, track_id = await (track_task or YouTube.track(query))
         except Exception as e:
             await report_play_error("Query processing failed (play_3)", mystic, e)
-            return await mystic.edit_text(_["play_3"])
+            return await mystic.edit_text(_query_error(_, e))
         streamtype = "youtube"
     if str(playmode) == "Direct":
         if not plist_type:

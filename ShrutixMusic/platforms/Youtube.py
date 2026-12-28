@@ -21,7 +21,7 @@ from ShrutixMusic.core.error_logger import (
     send_log,
 )
 
-from yash_provider import (VideosSearch, extract_id, fetch_media, search, seconds)
+from yash_provider import (ProviderError, VideosSearch, extract_id, fetch_playable, search, seconds)
 
 DOWNLOAD_DIR = "downloads"
 
@@ -121,15 +121,20 @@ async def _download_media(link: str, kind: str, timeout: int, allow_live: bool =
                 async with aiohttp.ClientSession(
                     timeout=aiohttp.ClientTimeout(total=timeout, sock_connect=15), trust_env=True
                 ) as session:
-                    await fetch_media(session, video_id, kind, temp_path, ensure_space, max_bytes)
+                    await asyncio.wait_for(
+                        fetch_playable(session, video_id, kind, temp_path, ensure_space, max_bytes),
+                        timeout=timeout,
+                    )
                 os.replace(temp_path, file_path)
                 return file_path
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
                 # Network exceptions can contain API keys and signed URLs.
+                reason = str(exc) if isinstance(exc, ProviderError) else type(exc).__name__
+                LOGGER(__name__).warning("%s download failed for %s: %s", kind, video_id, reason)
                 remember_failure(video_id, {"stage": "download", "type": kind,
-                                           "reason": type(exc).__name__})
+                                           "reason": reason})
                 return None
             finally:
                 _remove_quietly(temp_path)

@@ -1,4 +1,5 @@
 import asyncio
+import html
 import os
 from random import randint
 from typing import Union
@@ -46,7 +47,9 @@ async def _fetch(_, chat_id, vidid, mystic, video, live=True):
         fields["chat_id"] = chat_id
         fields["video"] = bool(video)
         await send_log(format_report("Failed to fetch track (download)", fields, task_error))
-        raise AssistantErr(_["play_14"])
+        reason = fields.get("reason")
+        suffix = f"\n\n<code>{html.escape(str(reason))}</code>" if reason else ""
+        raise AssistantErr(_["play_14"] + suffix)
     return file_path, direct
 
 

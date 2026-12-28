@@ -70,6 +70,11 @@ async def send_log(text: str):
 
 
 async def report_play_error(title: str, message, exc: BaseException, extra: dict = None):
+    from ShrutixMusic import LOGGER
+
+    # Diagnostics must remain available on Render when optional Telegram logging
+    # is disabled. Avoid printing URLs or upstream credentials from exceptions.
+    LOGGER(__name__).error("%s: %s", title, type(exc).__name__)
     fields = {}
     chat = getattr(message, "chat", None)
     user = getattr(message, "from_user", None)

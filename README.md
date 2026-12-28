@@ -6,7 +6,7 @@ Search uses `YASH_SEARCH_URL` (Cyberx); audio/video resolution uses `YASH_DOWNLO
 
 Python 3.11, FFmpeg and Docker are configured. `/health` returns 503 during startup and 200 after bot, assistant and call clients initialize. This does not certify that an upstream download will succeed.
 
-Validation: provider transport tests use local fixture bytes; no external music is downloaded by tests. Live search metadata was verified. Successful upstream MP3/MP4 resolution and Telegram VC playback still require runtime verification with authorized material.
+Validation: 15 tests cover canonical short-link/Shorts/ID lookup, name-to-URL routing for MP3/MP4, transient upstream retries, local FFmpeg audio fallback, and size/error handling. The reported short link and its title both resolve to the correct video metadata. Live Detor testing with a non-musical speech clip returned an MP4 download manifest once, then HTTP 502 extraction errors for both formats; live media transfer and VC playback are not certified. The bot retries transient 5xx responses once and tries MP4-to-MP3 conversion when MP3 extraction fails. Authentication, quota, size and disk failures do not trigger the audio fallback. Both endpoints can still fail when the upstream provider cannot extract a video.
 
 Autoplay uses search suggestions instead of the original provider's proprietary recommendation API. Playlists retain the original playlist metadata library. Existing bot data remains intact; this implementation uses a separate `YashMusicShruti` MongoDB database by default (`YASH_MONGO_DB_NAME` overrides it).
 
